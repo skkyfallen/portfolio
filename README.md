@@ -2,7 +2,7 @@
 
 Personal portfolio site for Kenechukwu Alexander Ekwonu.
 
-Built with Next.js 16, React 19, TypeScript, and Tailwind CSS v4.
+Built with SvelteKit 2, Svelte 5, TypeScript, and Tailwind CSS v4 — prerendered as a fully static site (`build/`) for Cloudflare Workers Static Assets.
 
 ## Getting Started
 

@@ -1,26 +1,11 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import svelte from "eslint-plugin-svelte";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
+// Minimal Svelte 5 flat config. The `lint` npm script currently runs
+// `svelte-check` (see package.json), which also type-checks `lang="ts"`
+// component scripts that a bare ESLint/ESPree setup cannot parse.
+export default [
+  ...svelte.configs["flat/recommended"],
   {
-    files: ["src/components/layout/ThemeToggle.tsx"],
-    rules: {
-      // Standard hydration-mismatch guard: render a stable placeholder on the
-      // server and during hydration, then reveal the theme-dependent icon.
-      "react-hooks/set-state-in-effect": "off",
-    },
+    ignores: ["build/**", ".svelte-kit/**", "node_modules/**"],
   },
-]);
-
-export default eslintConfig;
+];
