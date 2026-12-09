@@ -5,7 +5,7 @@
  *
  * The author has not yet chosen a form provider (PRD §18.1: Formspree vs
  * Netlify Forms vs EmailJS). All provider-specific logic lives in this file so
- * `ContactForm.tsx` stays provider-agnostic: it just awaits
+ * `ContactForm.svelte` stays provider-agnostic: it just awaits
  * `submitContactForm(...)` and renders the result.
  *
  * TO SWITCH PROVIDERS:

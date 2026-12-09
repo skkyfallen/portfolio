@@ -1,9 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Font families (replaces next/font/google CSS variables on <html>). */
+  --font-geist-sans: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
+
   /* Light mode: warm paper field, near-black type, cobalt signal. */
   --background: #faf8f3;
   --foreground: #0a0a0a;

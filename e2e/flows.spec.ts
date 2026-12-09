@@ -31,7 +31,13 @@ test.describe("navigation", () => {
   test("scroll-spy marks the section in view as current", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
-    await page.waitForTimeout(400);
+
+    // Hydration gate (see resume modal tests): the scroll listener that
+    // drives scroll-spy only exists once the app has hydrated.
+    await page
+      .getByRole("button", { name: /switch to (light|dark) mode/i })
+      .first()
+      .waitFor({ timeout: 10_000 });
 
     const rail = page.locator("nav[aria-label='Sections']").first();
 
@@ -43,10 +49,11 @@ test.describe("navigation", () => {
         const el = document.getElementById(s)!;
         window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
       }, id);
-      await page.waitForTimeout(500);
-
-      const current = await rail.locator("a[aria-current]").getAttribute("href");
-      expect(current, `scroll-spy wrong after scrolling to #${id}`).toBe(`#${id}`);
+      await expect
+        .poll(() => rail.locator("a[aria-current]").getAttribute("href"), {
+          timeout: 5_000,
+        })
+        .toBe(`#${id}`);
     }
   });
 
@@ -93,20 +100,35 @@ test.describe("resume modal", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
 
+    // Vite dev hydrates after `load`; a click on the SSR button before that
+    // lands nowhere. The theme toggle's label only swaps once mounted, so
+    // waiting for it gates on hydration.
+    await page
+      .getByRole("button", { name: /switch to (light|dark) mode/i })
+      .first()
+      .waitFor({ timeout: 10_000 });
+
     await page.getByRole("button", { name: /open resume/i }).click();
 
-    // react-pdf must paint to a canvas.
-    await expect(page.locator(".react-pdf__Page canvas")).toBeVisible({ timeout: 20_000 });
+    // The PDF renders in a native iframe embed.
+    await expect(page.locator('iframe[src="/resume.pdf"]')).toBeVisible({ timeout: 20_000 });
 
     await page.keyboard.press("Escape");
-    await expect(page.locator(".react-pdf__Page canvas")).toBeHidden();
+    await expect(page.locator('iframe[src="/resume.pdf"]')).toBeHidden();
   });
 
   test("exposes a download link", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
+
+    // Hydration gate, as above.
+    await page
+      .getByRole("button", { name: /switch to (light|dark) mode/i })
+      .first()
+      .waitFor({ timeout: 10_000 });
+
     await page.getByRole("button", { name: /open resume/i }).click();
-    await expect(page.locator(".react-pdf__Page canvas")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('iframe[src="/resume.pdf"]')).toBeVisible({ timeout: 20_000 });
 
     const link = page.locator("a[download]").first();
     await expect(link).toHaveAttribute("href", "/resume.pdf");
@@ -190,18 +212,26 @@ test.describe("theme", () => {
   test("toggles between dark and light and persists", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
-    await page.waitForTimeout(400);
+
+    // Hydration gate (see resume modal tests). Switch-only regex: the SSR
+    // label is "Toggle theme", so including it would match pre-hydration.
+    await page
+      .getByRole("button", { name: /switch to (light|dark) mode/i })
+      .first()
+      .waitFor({ timeout: 10_000 });
 
     const html = page.locator("html");
     const initial = await html.getAttribute("class");
 
     await page.getByRole("button", { name: /switch to (light|dark) mode|toggle theme/i }).first().click();
-    await page.waitForTimeout(400);
+    await expect
+      .poll(() => html.getAttribute("class"), { timeout: 5_000 })
+      .not.toBe(initial);
     const afterToggle = await html.getAttribute("class");
-    expect(afterToggle).not.toBe(initial);
 
     await page.reload();
-    await page.waitForTimeout(500);
-    expect(await html.getAttribute("class")).toBe(afterToggle);
+    await expect
+      .poll(() => html.getAttribute("class"), { timeout: 5_000 })
+      .toBe(afterToggle);
   });
 });

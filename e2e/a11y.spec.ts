@@ -160,13 +160,21 @@ test.describe("keyboard", () => {
   test("focusing a rail item expands it (hover-only nav would be a trap)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
-    await page.waitForTimeout(300);
+
+    // Hydration gate: the focus handler only exists once hydrated. The
+    // theme toggle's label only swaps to "Switch to ..." after mount.
+    await page
+      .getByRole("button", { name: /switch to (light|dark) mode/i })
+      .first()
+      .waitFor({ timeout: 10_000 });
 
     const nav = page.locator("nav[aria-label='Sections']").first();
     const before = await nav.getAttribute("data-expanded");
 
     await nav.locator("a").first().focus();
-    await page.waitForTimeout(400);
+    await expect
+      .poll(() => nav.getAttribute("data-expanded"), { timeout: 5_000 })
+      .toBe("true");
     const after = await nav.getAttribute("data-expanded");
 
     expect(after, "rail should expand on keyboard focus").not.toBe(before);
